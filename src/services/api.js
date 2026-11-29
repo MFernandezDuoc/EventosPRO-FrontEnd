@@ -1,6 +1,11 @@
 import * as authStorage from "./authStorage.js";
 
-const BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:8080").replace(/\/$/, "");
+// La URL del API Gateway se resuelve en este orden:
+// 1) window.__EVENTOSPRO_CONFIG__.apiUrl -> configuración runtime en AWS (dist/config.js)
+// 2) VITE_API_URL -> variable incrustada al compilar (npm run build)
+// 3) localhost:8080 -> desarrollo local
+const API_URL_CONFIG = typeof window !== "undefined" ? window.__EVENTOSPRO_CONFIG__?.apiUrl : "";
+const BASE_URL = (API_URL_CONFIG || import.meta.env.VITE_API_URL || "http://localhost:8080").replace(/\/$/, "");
 
 export class ApiError extends Error {
     constructor(mensaje, status) {
