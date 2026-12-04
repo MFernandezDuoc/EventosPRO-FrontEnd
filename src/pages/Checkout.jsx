@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { useSesion } from "../context/SesionContext.jsx";
+import { usePlataforma } from "../context/PlataformaContext.jsx";
 import { useTienda } from "../context/TiendaContext.jsx";
 import { formatoCLP } from "../utils/eventos.js";
 
@@ -18,6 +19,7 @@ export default function Checkout() {
   const navigate = useNavigate();
   const { usuario } = useSesion();
   const { productos, crearOrden } = useTienda();
+  const { crearPago, crearNotificacion } = usePlataforma();
 
   const productoInicial = productos.find(
     (p) => String(p.id) === String(location.state?.productoId) || p.codigo === location.state?.productoId
@@ -86,6 +88,30 @@ export default function Checkout() {
         direccion: [form.direccion.trim(), form.ciudad.trim()].filter(Boolean).join(", "),
         items
       });
+
+      // Integración con pagos y notificaciones: si el usuario tiene sesión y los
+      // servicios están disponibles se registran; si no, la compra continúa igual.
+      await Promise.allSettled([
+        crearPago({
+          ordenId: orden.id,
+          cliente: orden.cliente,
+          monto: orden.total,
+          metodo: form.metodoPago.toUpperCase(),
+          estado: "PAGADO",
+          referencia: `ORDEN-${orden.id}`,
+          fecha: hoyISO()
+        }),
+        crearNotificacion({
+          destinatario: form.email.trim(),
+          canal: "EMAIL",
+          asunto: `Compra confirmada ${orden.id}`,
+          mensaje: `Gracias por tu compra. Total: ${formatoCLP(orden.total)}.`,
+          estado: "ENVIADA",
+          leida: false,
+          fecha: new Date().toISOString().slice(0, 16)
+        })
+      ]);
+
       navigate("/pago-correcto", { state: { ordenId: orden.id, total: orden.total } });
     } catch (err) {
       setError(err.message || "No se pudo procesar la compra.");

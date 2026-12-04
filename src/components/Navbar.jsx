@@ -23,6 +23,7 @@ const ENLACES_ADMIN = [
     { to: "/admin/categorias", label: "Categorías" },
     { to: "/admin/usuarios", label: "Usuarios" },
     { to: "/admin/reportes-tienda", label: "Reportes" },
+    { to: "/admin/plataforma", label: "Plataforma" },
     { to: "/admin/perfil", label: "Perfil" },
     { to: "/admin/gestion", label: "Gestión Eventos" },
     { to: "/admin/reportes", label: "Reportes Eventos" },

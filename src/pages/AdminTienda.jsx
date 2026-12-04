@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Alert, Badge, Button, Card, Col, Container, Row, Table } from "react-bootstrap";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTienda } from "../context/TiendaContext.jsx";
 import { formatoCLP } from "../utils/eventos.js";
 
@@ -71,7 +71,8 @@ export default function AdminDashboard() {
               <Button as={Link} to="/admin/productos" variant="success" className="me-2 mb-2">Productos</Button>
               <Button as={Link} to="/admin/usuarios" variant="info" className="me-2 mb-2">Usuarios</Button>
               <Button as={Link} to="/admin/categorias" variant="warning" className="me-2 mb-2">Categorías</Button>
-              <Button as={Link} to="/admin/reportes-tienda" variant="secondary" className="mb-2">Reportes</Button>
+              <Button as={Link} to="/admin/reportes-tienda" variant="secondary" className="me-2 mb-2">Reportes</Button>
+              <Button as={Link} to="/admin/plataforma" variant="dark" className="mb-2">Plataforma</Button>
             </Card.Body>
           </Card>
         </Col>
@@ -81,7 +82,7 @@ export default function AdminDashboard() {
 }
 
 export function AdminOrdenes() {
-  const { ordenes, devolverOrden, recargar } = useTienda();
+  const { ordenes, devolverOrden, eliminarOrden, recargar } = useTienda();
   const [procesando, setProcesando] = useState(null);
   const [error, setError] = useState(null);
 
@@ -98,6 +99,24 @@ export function AdminOrdenes() {
       await recargar();
     } catch (err) {
       setError(err.message || "No se pudo registrar la devolución.");
+    } finally {
+      setProcesando(null);
+    }
+  };
+
+  const handleEliminar = async (orden) => {
+    const confirmado = window.confirm(
+      `¿Eliminar definitivamente la orden ${orden.id}? Esta acción no se puede deshacer.`
+    );
+    if (!confirmado) return;
+
+    setProcesando(orden.id);
+    setError(null);
+    try {
+      await eliminarOrden(orden.id);
+      await recargar();
+    } catch (err) {
+      setError(err.message || "No se pudo eliminar la orden.");
     } finally {
       setProcesando(null);
     }
@@ -136,6 +155,14 @@ export function AdminOrdenes() {
                 >
                   {procesando === o.id ? "Devolviendo..." : "Devolver"}
                 </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={procesando === o.id}
+                  onClick={() => handleEliminar(o)}
+                >
+                  Eliminar
+                </Button>
               </td>
             </tr>
           ))}
@@ -147,7 +174,8 @@ export function AdminOrdenes() {
 
 export function AdminOrdenDetalle() {
   const id = window.location.pathname.split("/").pop();
-  const { getOrdenById, devolverOrden, recargar } = useTienda();
+  const navigate = useNavigate();
+  const { getOrdenById, devolverOrden, eliminarOrden, recargar } = useTienda();
   const orden = getOrdenById(id);
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState(null);
@@ -165,6 +193,25 @@ export function AdminOrdenDetalle() {
       await recargar();
     } catch (err) {
       setError(err.message || "No se pudo registrar la devolución.");
+    } finally {
+      setProcesando(false);
+    }
+  };
+
+  const handleEliminar = async () => {
+    const confirmado = window.confirm(
+      `¿Eliminar definitivamente la orden ${orden.id}? Esta acción no se puede deshacer.`
+    );
+    if (!confirmado) return;
+
+    setProcesando(true);
+    setError(null);
+    try {
+      await eliminarOrden(orden.id);
+      await recargar();
+      navigate("/admin/ordenes");
+    } catch (err) {
+      setError(err.message || "No se pudo eliminar la orden.");
     } finally {
       setProcesando(false);
     }
@@ -199,6 +246,13 @@ export function AdminOrdenDetalle() {
               onClick={handleDevolver}
             >
               {procesando ? "Devolviendo..." : "Devolver productos"}
+            </Button>
+            <Button
+              variant="danger"
+              disabled={procesando}
+              onClick={handleEliminar}
+            >
+              Eliminar orden
             </Button>
           </div>
         </Card.Body>

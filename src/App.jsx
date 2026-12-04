@@ -20,6 +20,7 @@ import Home from "./pages/Home.jsx";
 import NoEncontrado from "./pages/NoEncontrado.jsx";
 import Ofertas from "./pages/Ofertas.jsx";
 import PagoCorrecto, { PagoError } from "./pages/PagoResultado.jsx";
+import PlataformaAdmin from "./pages/PlataformaAdmin.jsx";
 import ProductoDetalle from "./pages/ProductoDetalle.jsx";
 import Productos from "./pages/Productos.jsx";
 import RegistroUsuario from "./pages/RegistroUsuario.jsx";
@@ -158,6 +159,7 @@ export default function App() {
                     <Route path="/admin/usuarios/editar/:id" element={<RutaProtegida><AdminUsuarioEditar /></RutaProtegida>} />
                     <Route path="/admin/usuarios/historial/:id" element={<RutaProtegida><AdminUsuarioHistorial /></RutaProtegida>} />
                     <Route path="/admin/reportes-tienda" element={<RutaProtegida><AdminReportesTienda /></RutaProtegida>} />
+                    <Route path="/admin/plataforma" element={<RutaProtegida><PlataformaAdmin /></RutaProtegida>} />
                     <Route path="/admin/perfil" element={<RutaProtegida><AdminPerfil /></RutaProtegida>} />
                     <Route
                         path="/admin/gestion"

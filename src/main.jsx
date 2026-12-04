@@ -7,6 +7,7 @@ import "./index.css";
 
 import App from "./App.jsx";
 import { EventosProvider } from "./context/EventosContext.jsx";
+import { PlataformaProvider } from "./context/PlataformaContext.jsx";
 import { SesionProvider } from "./context/SesionContext.jsx";
 import { TiendaProvider } from "./context/TiendaContext.jsx";
 
@@ -16,7 +17,9 @@ createRoot(document.getElementById("root")).render(
             <BrowserRouter>
                 <EventosProvider>
                     <TiendaProvider>
-                        <App />
+                        <PlataformaProvider>
+                            <App />
+                        </PlataformaProvider>
                     </TiendaProvider>
                 </EventosProvider>
             </BrowserRouter>

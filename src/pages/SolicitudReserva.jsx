@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Alert, Button, Card, Col, Container, Form, Row } from "react-bootstrap";
 
 import { useEventos } from "../context/EventosContext.jsx";
+import { usePlataforma } from "../context/PlataformaContext.jsx";
 import { formatoCLP } from "../utils/eventos.js";
 
 function hoyISO() {
@@ -23,6 +24,7 @@ const FORMULARIO_VACIO = {
 
 export default function SolicitudReserva() {
     const { agregarEvento, existeConflicto, salones, servicios } = useEventos();
+    const { crearReserva } = usePlataforma();
 
     const [form, setForm] = useState(FORMULARIO_VACIO);
     const [mensaje, setMensaje] = useState(null);
@@ -115,6 +117,23 @@ export default function SolicitudReserva() {
                 total,
                 estado: "Reservado"
             });
+
+            // Registro en el microservicio de reservas (si está disponible y el
+            // usuario tiene permisos; de lo contrario el evento ya quedó creado).
+            try {
+                await crearReserva({
+                    cliente: nuevoEvento.cliente,
+                    email: nuevoEvento.email,
+                    salonCodigo: nuevoEvento.salonCodigo,
+                    fecha: nuevoEvento.fecha,
+                    hora: nuevoEvento.hora,
+                    asistentes: nuevoEvento.asistentes,
+                    estado: "PENDIENTE",
+                    total
+                });
+            } catch {
+                // Integración opcional: no bloquea la solicitud de reserva.
+            }
 
             setMensaje({
                 tipo: "success",
