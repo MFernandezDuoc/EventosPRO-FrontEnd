@@ -1,7 +1,25 @@
-import { Badge, Button, Card, Col, Container, Row, Table } from "react-bootstrap";
+import { useState } from "react";
+import { Alert, Badge, Button, Card, Col, Container, Row, Table } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { useTienda } from "../context/TiendaContext.jsx";
 import { formatoCLP } from "../utils/eventos.js";
+
+const estadoNormalizado = (estado) => (estado ?? "").trim().toLowerCase();
+const esDevuelta = (estado) => estadoNormalizado(estado) === "devuelta";
+
+function colorEstado(estado) {
+  switch (estadoNormalizado(estado)) {
+    case "pagado":
+      return "success";
+    case "devuelta":
+      return "secondary";
+    case "anulada":
+    case "anulado":
+      return "danger";
+    default:
+      return "warning";
+  }
+}
 
 export default function AdminDashboard() {
   const { productos, ordenes, usuarios } = useTienda();
@@ -63,10 +81,32 @@ export default function AdminDashboard() {
 }
 
 export function AdminOrdenes() {
-  const { ordenes } = useTienda();
+  const { ordenes, devolverOrden, recargar } = useTienda();
+  const [procesando, setProcesando] = useState(null);
+  const [error, setError] = useState(null);
+
+  const handleDevolver = async (orden) => {
+    const confirmado = window.confirm(
+      `¿Registrar la devolución de la orden ${orden.id}? Se repondrá el stock de sus productos.`
+    );
+    if (!confirmado) return;
+
+    setProcesando(orden.id);
+    setError(null);
+    try {
+      await devolverOrden(orden.id);
+      await recargar();
+    } catch (err) {
+      setError(err.message || "No se pudo registrar la devolución.");
+    } finally {
+      setProcesando(null);
+    }
+  };
+
   return (
     <Container className="py-4">
       <h1 className="mb-4">Órdenes / Boletas</h1>
+      {error && <Alert variant="danger">{error}</Alert>}
       <Table striped bordered hover responsive>
         <thead>
           <tr>
@@ -85,8 +125,18 @@ export function AdminOrdenes() {
               <td>{o.fecha}</td>
               <td>{o.cliente}</td>
               <td>{formatoCLP(o.total)}</td>
-              <td><Badge bg={o.estado === "Pagado" ? "success" : "warning"}>{o.estado}</Badge></td>
-              <td><Button as={Link} to={`/admin/ordenes/${o.id}`} size="sm" variant="info">Mostrar Boleta</Button></td>
+              <td><Badge bg={colorEstado(o.estado)}>{o.estado}</Badge></td>
+              <td className="d-flex flex-wrap gap-2">
+                <Button as={Link} to={`/admin/ordenes/${o.id}`} size="sm" variant="info">Mostrar Boleta</Button>
+                <Button
+                  size="sm"
+                  variant="outline-danger"
+                  disabled={esDevuelta(o.estado) || procesando === o.id}
+                  onClick={() => handleDevolver(o)}
+                >
+                  {procesando === o.id ? "Devolviendo..." : "Devolver"}
+                </Button>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -97,8 +147,29 @@ export function AdminOrdenes() {
 
 export function AdminOrdenDetalle() {
   const id = window.location.pathname.split("/").pop();
-  const { getOrdenById } = useTienda();
+  const { getOrdenById, devolverOrden, recargar } = useTienda();
   const orden = getOrdenById(id);
+  const [procesando, setProcesando] = useState(false);
+  const [error, setError] = useState(null);
+
+  const handleDevolver = async () => {
+    const confirmado = window.confirm(
+      `¿Registrar la devolución de la orden ${orden.id}? Se repondrá el stock de sus productos.`
+    );
+    if (!confirmado) return;
+
+    setProcesando(true);
+    setError(null);
+    try {
+      await devolverOrden(orden.id);
+      await recargar();
+    } catch (err) {
+      setError(err.message || "No se pudo registrar la devolución.");
+    } finally {
+      setProcesando(false);
+    }
+  };
+
   if (!orden) return <Container className="py-4"><h2>Orden no encontrada</h2></Container>;
   return (
     <Container className="py-4">
@@ -109,6 +180,7 @@ export function AdminOrdenDetalle() {
           <p><strong>Cliente:</strong> {orden.cliente}</p>
           <p><strong>Email:</strong> {orden.email}</p>
           <p><strong>Dirección:</strong> {orden.direccion}</p>
+          <p><strong>Estado:</strong> <Badge bg={colorEstado(orden.estado)}>{orden.estado}</Badge></p>
           <Table striped>
             <thead><tr><th>Producto</th><th>Cantidad</th><th>Precio</th></tr></thead>
             <tbody>
@@ -117,8 +189,18 @@ export function AdminOrdenDetalle() {
               ))}
             </tbody>
           </Table>
+          {error && <Alert variant="danger">{error}</Alert>}
           <h4>Total: {formatoCLP(orden.total)}</h4>
-          <Link to="/admin/ordenes" className="btn btn-secondary">Volver</Link>
+          <div className="d-flex gap-2">
+            <Link to="/admin/ordenes" className="btn btn-secondary">Volver</Link>
+            <Button
+              variant="outline-danger"
+              disabled={esDevuelta(orden.estado) || procesando}
+              onClick={handleDevolver}
+            >
+              {procesando ? "Devolviendo..." : "Devolver productos"}
+            </Button>
+          </div>
         </Card.Body>
       </Card>
     </Container>

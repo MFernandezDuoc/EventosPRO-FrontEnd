@@ -108,6 +108,12 @@ export function TiendaProvider({ children }) {
         return actualizada;
     }, []);
 
+    const devolverOrden = useCallback(async (id) => {
+        const devuelta = await api.put(`/api/ordenes/${id}/devolucion`, {});
+        setOrdenes((prev) => prev.map((o) => (o.id === id ? devuelta : o)));
+        return devuelta;
+    }, []);
+
     const eliminarOrden = useCallback(async (id) => {
         await api.del(`/api/ordenes/${id}`);
         setOrdenes((prev) => prev.filter((o) => o.id !== id));
@@ -175,6 +181,7 @@ export function TiendaProvider({ children }) {
             eliminarCategoria,
             crearOrden,
             actualizarOrden,
+            devolverOrden,
             eliminarOrden,
             crearUsuario,
             actualizarUsuario,
@@ -204,6 +211,7 @@ export function TiendaProvider({ children }) {
             eliminarCategoria,
             crearOrden,
             actualizarOrden,
+            devolverOrden,
             eliminarOrden,
             crearUsuario,
             actualizarUsuario,
